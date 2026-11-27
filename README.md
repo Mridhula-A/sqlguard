@@ -3,8 +3,6 @@
        alt="SQLGUARD - SQL Injection Detection & Risk Assessment Platform"
        width="100%">
 </p>
-# 🛡️ SQLGUARD
-### SQL Injection Detection & Risk Assessment Platform
 
 <p align="center">
   <strong>DISCOVER. ANALYZE. ASSESS. SECURE.</strong>
