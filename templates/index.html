@@ -1,0 +1,753 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ project_name }} | SQLGUARD</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        /* ==================================================
+           SQLGUARD - VISUAL FINDINGS DASHBOARD
+        ================================================== */
+
+        .scan-result-overview {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 18px;
+            margin-bottom: 22px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 12px;
+        }
+
+        .scan-overview-details {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            min-width: 0;
+        }
+
+        .scan-overview-details strong {
+            font-size: 16px;
+            color: #f4f4f5;
+        }
+
+        .scan-overview-details span {
+            color: #a1a1aa;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .scan-overview-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .overview-stat {
+            min-width: 88px;
+            padding: 10px 13px;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 9px;
+            text-align: center;
+        }
+
+        .overview-stat strong {
+            display: block;
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .overview-stat span {
+            display: block;
+            margin-top: 4px;
+            color: #a1a1aa;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .finding-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .finding-card {
+            min-width: 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-left: 3px solid #d97706;
+            border-radius: 12px;
+        }
+
+        .finding-card.severity-critical,
+        .finding-card.severity-high {
+            border-left-color: #ef4444;
+        }
+
+        .finding-card.severity-medium {
+            border-left-color: #f59e0b;
+        }
+
+        .finding-card.severity-low {
+            border-left-color: #3b82f6;
+        }
+
+        .finding-card.severity-informational {
+            border-left-color: #71717a;
+        }
+
+        .finding-card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 17px;
+        }
+
+        .finding-number {
+            color: #a1a1aa;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .finding-type {
+            margin-top: 7px;
+            color: #f4f4f5;
+            font-size: 17px;
+            font-weight: 750;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+
+        .finding-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-bottom: 17px;
+        }
+
+        .finding-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .severity-badge.critical,
+        .severity-badge.high {
+            color: #fecaca;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .severity-badge.medium {
+            color: #fcd34d;
+            background: rgba(245, 158, 11, 0.13);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .severity-badge.low {
+            color: #93c5fd;
+            background: rgba(59, 130, 246, 0.13);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .severity-badge.informational {
+            color: #d4d4d8;
+            background: rgba(113, 113, 122, 0.16);
+            border: 1px solid rgba(113, 113, 122, 0.3);
+        }
+
+        .confidence-badge {
+            color: #c4b5fd;
+            background: rgba(139, 92, 246, 0.13);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .finding-field {
+            padding: 12px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .finding-field-label {
+            display: block;
+            margin-bottom: 7px;
+            color: #a1a1aa;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .finding-field-value {
+            color: #e4e4e7;
+            font-size: 13px;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+        }
+
+        .parameter-value {
+            display: inline-block;
+            padding: 5px 9px;
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.09);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 5px;
+            font-family: "JetBrains Mono", monospace;
+            font-size: 12px;
+        }
+
+        .finding-evidence {
+            margin-top: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.13);
+        }
+
+        .finding-evidence summary {
+            padding: 12px;
+            color: #d4d4d8;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .finding-evidence summary:hover {
+            color: #ffffff;
+        }
+
+        .evidence-content {
+            display: grid;
+            gap: 9px;
+            padding: 0 12px 13px;
+        }
+
+        .evidence-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+        }
+
+        .evidence-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .evidence-label {
+            color: #a1a1aa;
+            font-size: 11px;
+            overflow-wrap: anywhere;
+        }
+
+        .evidence-value {
+            color: #e4e4e7;
+            font-family: "JetBrains Mono", monospace;
+            font-size: 11px;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .evidence-group {
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.025);
+            border-radius: 7px;
+        }
+
+        .evidence-group-title {
+            margin-bottom: 10px;
+            color: #fca5a5;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .finding-recommendation {
+            margin-top: 15px;
+            padding: 13px;
+            background: rgba(34, 197, 94, 0.055);
+            border: 1px solid rgba(34, 197, 94, 0.16);
+            border-radius: 8px;
+        }
+
+        .finding-recommendation .finding-field-label {
+            color: #86efac;
+        }
+
+        .finding-recommendation p {
+            margin: 0;
+            color: #d4d4d8;
+            font-size: 13px;
+            line-height: 1.65;
+        }
+
+        .no-findings-card {
+            grid-column: 1 / -1;
+            padding: 25px;
+            text-align: center;
+            background: rgba(34, 197, 94, 0.045);
+            border: 1px solid rgba(34, 197, 94, 0.16);
+            border-radius: 12px;
+        }
+
+        .no-findings-card strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #86efac;
+            font-size: 16px;
+        }
+
+        .no-findings-card p {
+            margin: 0;
+            color: #a1a1aa;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .scan-result-note {
+            grid-column: 1 / -1;
+            margin-top: 4px;
+            padding: 12px 14px;
+            color: #a1a1aa;
+            background: rgba(255, 255, 255, 0.025);
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 900px) {
+            .finding-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .finding-card {
+                padding: 15px;
+            }
+
+            .scan-result-overview {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .scan-overview-stats {
+                width: 100%;
+            }
+
+            .overview-stat {
+                flex: 1;
+            }
+
+            .finding-card-header {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+            <div class="brand-name">SQL<span>GUARD</span></div>
+        </div>
+
+        <div class="sidebar-label">MAIN MENU</div>
+
+        <nav class="navigation">
+            <a href="#overview" class="nav-item active">◈ <span>Overview</span></a>
+            <a href="#scanner" class="nav-item">⌕ <span>New Scan</span></a>
+            <a href="#results" class="nav-item">⚑ <span>Findings</span></a>
+            <a href="#modules" class="nav-item">▦ <span>Modules Status</span></a>
+            <a href="#history" class="nav-item">◷ <span>Scan History</span></a>
+        </nav>
+
+        <div class="sidebar-label">SYSTEM</div>
+
+        <div class="sidebar-info">
+            <span class="live-dot"></span>
+            <div>
+                <strong>Local Environment</strong>
+                <small>Authorized testing only</small>
+            </div>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="version">SQLGUARD <span>v1.0</span></div>
+            <small>Security testing workspace</small>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <div>
+                <div class="eyebrow">SECURITY INTELLIGENCE CENTER</div>
+                <h1>Dashboard <span class="red-dot">.</span></h1>
+            </div>
+
+            <div class="system-status">
+                <span class="live-dot"></span>
+                <span id="top-health">CHECKING SYSTEM</span>
+            </div>
+
+        </header>
+
+
+        <!-- HERO -->
+        <section class="hero" id="overview">
+
+            <div class="hero-content">
+
+                <div class="hero-tag">
+                    <span class="live-dot"></span>
+                    SQL INJECTION DETECTION ENGINE
+                </div>
+
+                <h2>Detect. Analyze.<br><span>Secure.</span></h2>
+
+                <p>
+                    Identify potential SQL injection weaknesses
+                    through controlled security testing.
+                </p>
+
+                <a href="#scanner" class="primary-button">
+                    LAUNCH SCANNER <span>→</span>
+                </a>
+
+            </div>
+
+            <div class="hero-graphic">
+                <div class="circle circle-one"></div>
+                <div class="circle circle-two"></div>
+                <div class="circle circle-three"></div>
+                <div class="shield">⌑</div>
+                <div class="graphic-label">SQL / SECURITY</div>
+            </div>
+
+        </section>
+
+
+        <!-- STATISTICS -->
+        <section class="stats-grid">
+
+            <article class="stat-card">
+                <div class="stat-label">TOTAL SCANS</div>
+                <div class="stat-value" id="total-scans">0</div>
+                <div class="stat-note">Saved scan records</div>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-label">POTENTIAL FINDINGS</div>
+                <div class="stat-value red-text" id="total-findings">0</div>
+                <div class="stat-note">Reported by detection engine</div>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-label">LAST SCAN</div>
+                <div class="stat-value small-value" id="last-scan">—</div>
+                <div class="stat-note">Most recent scan activity</div>
+            </article>
+
+        </section>
+
+
+        <!-- SCANNER AND SYSTEM MONITOR -->
+        <section class="workspace-grid">
+
+            <!-- SCANNER -->
+            <article class="panel scanner-panel" id="scanner">
+
+                <div class="panel-heading">
+                    <div>
+                        <div class="eyebrow">SCANNER MODULE</div>
+                        <h3>Configure New Scan</h3>
+                    </div>
+
+                    <span class="module-tag">ENGINE ACTIVE</span>
+                </div>
+
+                <form id="scan-form">
+
+                    <label for="target-url">TARGET URL</label>
+
+                    <input
+                        type="url"
+                        id="target-url"
+                        placeholder="http://127.0.0.1:8080/search"
+                        required
+                    >
+
+                    <div class="form-row">
+
+                        <div class="form-field">
+                            <label for="scan-method">REQUEST METHOD</label>
+
+                            <select id="scan-method">
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label>TESTING SCOPE</label>
+
+                            <div class="scope-box">
+                                <span class="live-dot"></span>
+                                LOCAL / PRIVATE LAB
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <label for="scan-parameters">PARAMETERS (JSON)</label>
+
+                    <textarea
+                        id="scan-parameters"
+                        rows="5"
+                        spellcheck="false"
+                        required
+                    >{
+    "id": "1",
+    "category": "books"
+}</textarea>
+
+                    <p class="input-hint">
+                        Enter parameter names and their test values as JSON.
+                    </p>
+
+                    <button type="submit" id="scan-button" class="scan-button">
+                        <span id="button-text">▶ &nbsp; START SECURITY SCAN</span>
+                    </button>
+
+                    <div id="scan-status" class="scan-status" role="status">
+                        Ready to initiate scan.
+                    </div>
+
+                </form>
+
+            </article>
+
+
+            <!-- SYSTEM MONITOR -->
+            <article class="panel system-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <div class="eyebrow">SYSTEM MONITOR</div>
+                        <h3>Application Health</h3>
+                    </div>
+
+                    <span class="health-indicator"></span>
+                </div>
+
+                <div class="health-card">
+
+                    <div class="health-icon">⌘</div>
+
+                    <div>
+                        <strong id="health-status">Checking...</strong>
+                        <p id="health-message">
+                            Connecting to Flask backend.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="system-detail">
+                    <span>Backend</span>
+                    <strong>Python / Flask</strong>
+                </div>
+
+                <div class="system-detail">
+                    <span>Database</span>
+                    <strong>SQLite</strong>
+                </div>
+
+                <div class="system-detail">
+                    <span>Detection</span>
+                    <strong>Error + Boolean Based</strong>
+                </div>
+
+                <div class="system-detail">
+                    <span>Environment</span>
+                    <strong class="red-text">Restricted Lab</strong>
+                </div>
+
+                <div class="security-note">
+                    <strong>SECURITY NOTICE</strong>
+
+                    <p>
+                        Scan only systems you own or have explicit
+                        authorization to test.
+                    </p>
+                </div>
+
+            </article>
+
+        </section>
+
+
+        <!-- SCAN RESULTS -->
+        <section class="panel results-panel" id="results">
+
+            <div class="panel-heading">
+                <div>
+                    <div class="eyebrow">SCAN INTELLIGENCE</div>
+                    <h3>Latest Scan Results</h3>
+                </div>
+
+                <span class="module-tag">LIVE OUTPUT</span>
+            </div>
+
+            <div id="results-placeholder" class="results-placeholder">
+
+                <div class="result-symbol">⌕</div>
+
+                <strong>No scan results available</strong>
+
+                <p>
+                    Configure a target and launch your first security scan.
+                </p>
+
+            </div>
+
+            <div id="results-content" class="results-content" hidden>
+
+                <div class="result-summary" id="result-summary"></div>
+
+                <div id="result-output" class="finding-list"></div>
+
+            </div>
+
+        </section>
+
+
+        <!-- MODULE STATUS -->
+        <section class="panel history-section" id="modules">
+
+            <div class="panel-heading">
+
+                <div>
+                    <div class="eyebrow">SYSTEM DIAGNOSTICS</div>
+                    <h3>System Modules</h3>
+                </div>
+
+                <button
+                    type="button"
+                    class="report-download-button"
+                    onclick="loadModuleStatus()"
+                >
+                    ↻ REFRESH
+                </button>
+
+            </div>
+
+            <p class="input-hint">
+                Live operational status of SQLGUARD components.
+            </p>
+
+            <div id="module-summary" class="module-summary">
+                Checking module health...
+            </div>
+
+            <div id="module-status-list">
+
+                <p class="history-empty">
+                    Loading module status...
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- SCAN HISTORY -->
+        <section class="panel history-section" id="history">
+
+            <div class="panel-heading">
+
+                <div>
+                    <div class="eyebrow">DATABASE RECORDS</div>
+                    <h3>Scan History</h3>
+                </div>
+
+                <button
+                    type="button"
+                    class="report-download-button"
+                    onclick="loadScanHistory()"
+                >
+                    ↻ REFRESH
+                </button>
+
+            </div>
+
+            <p class="input-hint">
+                View previously completed scans and download their reports.
+            </p>
+
+            <div id="scan-history">
+
+                <p class="history-empty">
+                    Loading scan history...
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer>
+            SQLGUARD <span>•</span> SQL Injection Detection Tool
+            <br>
+            <small>Crafted with passion &amp; precision by <span>Mridhula</span></small>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>
